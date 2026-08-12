@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>relly_really_culCliker</title>
+<style>
+  :root {
+    --click-size: clamp(110px, 30vmin, 200px);
+  }
+ 
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+ 
+  body {
+    width: 100vw;
+    height: 100vh;
+    background: #1e1e1e;
+    font-family: Arial, Helvetica, sans-serif;
+    overflow: hidden;
+  }
+ 
+  #startScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+    cursor: pointer;
+    z-index: 9999;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+  }
+ 
+  #startScreen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+ 
+  #startScreen h1 {
+    color: #ffffff;
+    font-size: clamp(20px, 6vmin, 32px);
+    line-height: 1.4;
+    max-width: 90vw;
+  }
+ 
+  #startScreen p {
+    color: #aaaaaa;
+    font-size: clamp(13px, 3vmin, 16px);
+    margin-top: 18px;
+  }
+ 
+  .confetti {
+    position: fixed;
+    top: 0;
+    left: 0;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 9500;
+  }
+ 
+  #winScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+ 
+  #winScreen.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+ 
+  #winText {
+    font-size: clamp(26px, 8vmin, 44px);
+    font-weight: bold;
+    background: linear-gradient(90deg, #ff0000, #ff9900, #ffee00, #33ff00, #00c3ff, #6a00ff, #ff00c8, #ff0000);
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: rainbow-move 3s linear infinite;
+  }
+ 
+  @keyframes rainbow-move {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 400% 50%; }
+  }
+ 
+  #winButtons {
+    display: flex;
+    gap: 16px;
+    margin-top: 26px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+  }
+ 
+  #winButtons.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+ 
+  #restartBtn, #continueBtn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+ 
+  #restartBtn {
+    background-color: #e74c3c;
+    color: #ffffff;
+  }
+ 
+  #continueBtn {
+    background-color: #2ecc71;
+    color: #ffffff;
+  }
+ 
+  #counter {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    color: white;
+    font-size: 28px;
+    font-weight: bold;
+  }
+ 
+  #cpsCounter {
+    position: fixed;
+    top: 58px;
+    left: 20px;
+    color: white;
+    font-size: 20px;
+    font-weight: bold;
+    text-align: left;
+  }
+ 
+  #clickBtn {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: var(--click-size);
+    height: var(--click-size);
+    border-radius: 50%;
+    border: none;
+    background-color: #e57373;
+    color: white;
+    font-size: calc(var(--click-size) * 0.122);
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.35), 0 10px 15px rgba(0,0,0,0.4);
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    animation: button-rainbow 5s linear infinite;
+  }
+ 
+  @keyframes button-rainbow {
+    0%   { background-color: #e57373; } /* muted red */
+    14%  { background-color: #ffb74d; } /* muted orange */
+    28%  { background-color: #ffd54f; } /* muted amber */
+    42%  { background-color: #81c784; } /* muted green */
+    57%  { background-color: #4fc3f7; } /* muted blue */
+    71%  { background-color: #9575cd; } /* muted purple */
+    85%  { background-color: #f06292; } /* muted pink */
+    100% { background-color: #e57373; }
+  }
+ 
+  #clickBtn:active {
+    box-shadow: 0 3px 0 rgba(0,0,0,0.35), 0 5px 8px rgba(0,0,0,0.4);
+    transform: translate(-50%, -50%) translateY(3px);
+  }
+ 
+  .popup-btn {
+    position: fixed;
+    left: 50%;
+    transform: translate(-50%, 0) scale(0);
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    color: #1e1e1e;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    opacity: 0;
+    pointer-events: none;
+  }
+ 
+  .popup-btn.pop-in {
+    animation: upgrade-appear 0.4s ease-out forwards;
+    pointer-events: auto;
+  }
+ 
+  .popup-btn.shown {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    pointer-events: auto;
+  }
+ 
+  #upgradeBtn {
+    top: calc(50% + var(--click-size) / 2 + 20px);
+    background-color: #f1c40f; /* gold */
+    box-shadow: 0 4px 0 #b8960b, 0 8px 12px rgba(0,0,0,0.4);
+  }
+ 
+  #upgradeBtn:active {
+    box-shadow: 0 2px 0 #b8960b, 0 4px 6px rgba(0,0,0,0.4);
+    transform: translate(-50%, 2px) scale(1);
+  }
+ 
+  #upgradeBtn.cant-afford {
+    background-color: #7f8c8d;
+    color: #dcdcdc;
+    cursor: default;
+    box-shadow: 0 4px 0 #5f6a6a, 0 8px 12px rgba(0,0,0,0.4);
+  }
+ 
+  #cpsBtn {
+    top: calc(50% - var(--click-size) / 2 - 56px);
+    background-color: #9b59b6; /* purple */
+    color: #ffffff;
+    box-shadow: 0 4px 0 #703688, 0 8px 12px rgba(0,0,0,0.4);
+  }
+ 
+  #cpsBtn:active {
+    box-shadow: 0 2px 0 #703688, 0 4px 6px rgba(0,0,0,0.4);
+    transform: translate(-50%, 2px) scale(1);
+  }
+ 
+  #cpsBtn.cant-afford {
+    background-color: #7f8c8d;
+    color: #dcdcdc;
+    cursor: default;
+    box-shadow: 0 4px 0 #5f6a6a, 0 8px 12px rgba(0,0,0,0.4);
+  }
+ 
+  @keyframes upgrade-appear {
+    0% {
+      transform: translate(-50%, 0) scale(0);
+      opacity: 0;
+    }
+    60% {
+      transform: translate(-50%, 0) scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-50%, 0) scale(1);
+      opacity: 1;
+    }
+  }
+ 
+  .popcorn {
+    position: fixed;
+    pointer-events: none;
+    font-size: 32px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    transform: translate(-50%, -50%) scale(0);
+    animation: popcorn-pop 0.7s ease-out forwards;
+    z-index: 10;
+  }
+ 
+  @keyframes popcorn-pop {
+    0% {
+      transform: translate(-50%, -50%) scale(0) rotate(0deg);
+      opacity: 1;
+    }
+    25% {
+      transform: translate(-50%, -170%) scale(1.4) rotate(-10deg);
+      opacity: 1;
+    }
+    45% {
+      transform: translate(-50%, -140%) scale(1) rotate(8deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-50%, -320%) scale(0.9) rotate(0deg);
+      opacity: 0;
+    }
+  }
+</style>
+</head>
+<body>
+ 
+  <div id="startScreen">
+    <h1>REACH 1 BILLION CLICKS TO WIN!!!</h1>
+    <p>click to continue</p>
+  </div>
+ 
+  <div id="counter">Clicks: 0</div>
+  <div id="cpsCounter">0 clicks/sec</div>
+  <button id="clickBtn">CLICK!!!</button>
+  <button id="upgradeBtn" class="popup-btn">UPGRADE!!!</button>
+  <button id="cpsBtn" class="popup-btn">+100 CLICKS/SEC</button>
+ 
+  <div id="winScreen">
+    <h1 id="winText">YOU WON!!!</h1>
+    <div id="winButtons">
+      <button id="restartBtn">RESTART</button>
+      <button id="continueBtn">CONTINUE</button>
+    </div>
+  </div>
+ 
+  <script>
+    window.onload = function () {
+      var btn = document.getElementById('clickBtn');
+      var counter = document.getElementById('counter');
+      var upgradeBtn = document.getElementById('upgradeBtn');
+      var cpsBtn = document.getElementById('cpsBtn');
+      var cpsCounter = document.getElementById('cpsCounter');
+      var startScreen = document.getElementById('startScreen');
+      var winScreen = document.getElementById('winScreen');
+      var winButtons = document.getElementById('winButtons');
+      var restartBtn = document.getElementById('restartBtn');
+      var continueBtn = document.getElementById('continueBtn');
+      var clicks = 0;
+      var clickValue = 1;
+      var upgradeShown = false;
+      var upgradeCost = 10;
+      var upgradeCount = 0;
+      var incrementSteps = [9, 50, 100, 200];
+      var cps = 0;
+      var cpsShown = false;
+      var cpsCost = 100;
+      var hasWon = false;
+      var WIN_THRESHOLD = 1000000000; // 1 billion
+ 
+      function getNextIncrement() {
+        if (upgradeCount < incrementSteps.length) {
+          return incrementSteps[upgradeCount];
+        }
+        // after the preset steps, keep climbing by 100 each time (300, 400, 500...)
+        return 200 + 100 * (upgradeCount - incrementSteps.length + 1);
+      }
+ 
+      function nextUpgradeCost(current) {
+        if (current < 10000) {
+          return current * 10; // 10 -> 100 -> 1000 -> 10000
+        }
+        // from 10000 onward, step by half the current magnitude until the
+        // next power of 10, then repeat: 10000->15000->...->100000->150000->...
+        var magnitude = Math.pow(10, Math.floor(Math.log10(current)));
+        var step = magnitude / 2;
+        return current + step;
+      }
+ 
+      function updateUpgradeLabel() {
+        upgradeBtn.textContent = 'UPGRADE!!! (' + upgradeCost.toLocaleString() + ')';
+      }
+ 
+      function refreshUpgradeAffordability() {
+        if (!upgradeShown) return;
+        if (clicks >= upgradeCost) {
+          upgradeBtn.classList.remove('cant-afford');
+        } else {
+          upgradeBtn.classList.add('cant-afford');
+        }
+      }
+ 
+      function updateCpsLabel() {
+        cpsCounter.textContent = cps.toLocaleString() + ' clicks/sec';
+      }
+ 
+      function updateCpsBtnLabel() {
+        cpsBtn.textContent = '+100 CLICKS/SEC (' + cpsCost.toLocaleString() + ')';
+      }
+ 
+      function refreshCpsAffordability() {
+        if (!cpsShown) return;
+        if (clicks >= cpsCost) {
+          cpsBtn.classList.remove('cant-afford');
+        } else {
+          cpsBtn.classList.add('cant-afford');
+        }
+      }
+ 
+      function refreshAffordability() {
+        refreshUpgradeAffordability();
+        refreshCpsAffordability();
+      }
+ 
+      function popIn(element) {
+        element.classList.add('pop-in');
+        element.addEventListener('animationend', function () {
+          element.classList.remove('pop-in');
+          element.classList.add('shown');
+        }, { once: true });
+      }
+ 
+      function checkUnlocks() {
+        if (clicks >= 10 && !upgradeShown) {
+          upgradeShown = true;
+          updateUpgradeLabel();
+          popIn(upgradeBtn);
+        }
+ 
+        if (clicks >= 1000000 && !cpsShown) {
+          cpsShown = true;
+          updateCpsBtnLabel();
+          popIn(cpsBtn);
+        }
+ 
+        if (clicks >= WIN_THRESHOLD && !hasWon) {
+          hasWon = true;
+          triggerWin();
+        }
+ 
+        refreshAffordability();
+      }
+ 
+      function spawnConfetti() {
+        var colors = ['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#e67e22', '#1abc9c', '#ff69b4'];
+        var pieceCount = 90;
+ 
+        for (var i = 0; i < pieceCount; i++) {
+          var fromLeft = i % 2 === 0;
+          var piece = document.createElement('div');
+          piece.className = 'confetti';
+ 
+          var startX = fromLeft ? -20 : window.innerWidth + 20;
+          var startY = Math.random() * window.innerHeight;
+          piece.style.left = startX + 'px';
+          piece.style.top = startY + 'px';
+          piece.style.width = (6 + Math.random() * 6) + 'px';
+          piece.style.height = (10 + Math.random() * 8) + 'px';
+          piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+ 
+          document.body.appendChild(piece);
+ 
+          var travelX = fromLeft
+            ? window.innerWidth * (0.3 + Math.random() * 0.5)
+            : -(window.innerWidth * (0.3 + Math.random() * 0.5));
+          var fallY = window.innerHeight * (0.5 + Math.random() * 0.6);
+          var riseY = -(80 + Math.random() * 80);
+          var rotateEnd = (360 * (2 + Math.random() * 4)) * (Math.random() < 0.5 ? 1 : -1);
+          var duration = 1800 + Math.random() * 1200;
+ 
+          piece.animate([
+            { transform: 'translate(0px, 0px) rotate(0deg)', opacity: 1 },
+            { transform: 'translate(' + (travelX * 0.5) + 'px, ' + riseY + 'px) rotate(' + (rotateEnd * 0.5) + 'deg)', opacity: 1, offset: 0.35 },
+            { transform: 'translate(' + travelX + 'px, ' + fallY + 'px) rotate(' + rotateEnd + 'deg)', opacity: 0 }
+          ], {
+            duration: duration,
+            easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+            fill: 'forwards'
+          });
+ 
+          (function (p, d) {
+            setTimeout(function () { p.remove(); }, d + 100);
+          })(piece, duration);
+        }
+      }
+ 
+      function clearConfetti() {
+        var pieces = document.querySelectorAll('.confetti');
+        for (var i = 0; i < pieces.length; i++) {
+          pieces[i].remove();
+        }
+      }
+ 
+      function triggerWin() {
+        spawnConfetti();
+ 
+        setTimeout(function () {
+          winScreen.classList.add('visible');
+        }, 300);
+ 
+        setTimeout(function () {
+          winButtons.classList.add('visible');
+        }, 1300);
+      }
+ 
+      function resetGame() {
+        clicks = 0;
+        clickValue = 1;
+        upgradeShown = false;
+        upgradeCost = 10;
+        upgradeCount = 0;
+        cps = 0;
+        cpsShown = false;
+        cpsCost = 100;
+        hasWon = false;
+ 
+        counter.textContent = 'Clicks: 0';
+        cpsCounter.textContent = '0 clicks/sec';
+ 
+        upgradeBtn.textContent = 'UPGRADE!!!';
+        upgradeBtn.classList.remove('pop-in', 'shown', 'cant-afford');
+ 
+        cpsBtn.textContent = '+100 CLICKS/SEC';
+        cpsBtn.classList.remove('pop-in', 'shown', 'cant-afford');
+ 
+        clearConfetti();
+        winButtons.classList.remove('visible');
+        winScreen.classList.remove('visible');
+      }
+ 
+      function spawnPopcorn(amount) {
+        var rect = btn.getBoundingClientRect();
+        var pop = document.createElement('div');
+        pop.className = 'popcorn';
+        pop.textContent = '+' + amount;
+ 
+        // random horizontal offset so repeated clicks don't stack exactly
+        var offsetX = (Math.random() - 0.5) * 100;
+        var startX = rect.left + rect.width / 2 + offsetX;
+        var startY = rect.top + rect.height / 2;
+ 
+        pop.style.left = startX + 'px';
+        pop.style.top = startY + 'px';
+ 
+        document.body.appendChild(pop);
+ 
+        // clean up after the animation finishes
+        setTimeout(function () {
+          pop.remove();
+        }, 700);
+      }
+ 
+      function handleClick() {
+        clicks = clicks + clickValue;
+        counter.textContent = 'Clicks: ' + clicks.toLocaleString();
+ 
+        spawnPopcorn(clickValue);
+        checkUnlocks();
+      }
+ 
+      function handleUpgrade() {
+        if (clicks < upgradeCost) return; // can't afford it yet
+ 
+        clicks = clicks - upgradeCost;
+        counter.textContent = 'Clicks: ' + clicks.toLocaleString();
+ 
+        clickValue = clickValue + getNextIncrement();
+        upgradeCount = upgradeCount + 1;
+ 
+        upgradeCost = nextUpgradeCost(upgradeCost);
+        updateUpgradeLabel();
+        refreshAffordability();
+      }
+ 
+      function handleCpsClick() {
+        if (clicks < cpsCost) return; // can't afford it yet
+ 
+        clicks = clicks - cpsCost;
+        counter.textContent = 'Clicks: ' + clicks.toLocaleString();
+ 
+        cps = cps + 100; // stacks with every purchase
+        updateCpsLabel();
+ 
+        cpsCost = cpsCost * 10; // 100 -> 1000 -> 10000 -> ...
+        updateCpsBtnLabel();
+        refreshAffordability();
+      }
+ 
+      setInterval(function () {
+        if (cps <= 0) return;
+        clicks = clicks + cps;
+        counter.textContent = 'Clicks: ' + clicks.toLocaleString();
+        checkUnlocks();
+      }, 1000);
+ 
+      btn.addEventListener('click', handleClick);
+      upgradeBtn.addEventListener('click', handleUpgrade);
+      cpsBtn.addEventListener('click', handleCpsClick);
+ 
+      startScreen.addEventListener('click', function () {
+        startScreen.classList.add('fade-out');
+      });
+ 
+      restartBtn.addEventListener('click', function () {
+        resetGame();
+      });
+ 
+      continueBtn.addEventListener('click', function () {
+        winButtons.classList.remove('visible');
+        winScreen.classList.remove('visible');
+        clearConfetti();
+        // hasWon stays true so the win screen won't retrigger past 1 billion
+      });
+    };
+  </script>
+ 
+</body>
+</html>
